@@ -1,0 +1,97 @@
+# =============================================================================
+# PRODUCTION ENVIRONMENT
+# =============================================================================
+# Network: expenses-tracker_default (automatically created)
+# 
+# Port Mapping Strategy (standard ports):
+#   - PostgreSQL: Host 5432 → Container 5432 (internal only)
+#   - HTTP:       Host 80 → Container 80
+#   - HTTPS:      Host 443 → Container 443
+#
+# Access URLs:
+#   - API: https://localhost/api/
+#   - Health: https://localhost/health
+#
+# Migration Strategy:
+#   1. Start database: docker-compose -f docker-compose.prod.yaml up -d db
+#   2. Wait for DB ready: sleep 10
+#   3. Run migrations: docker-compose -f docker-compose.prod.yaml run --rm api alembic upgrade head
+#   4. Check logs: docker-compose -f docker-compose.prod.yaml logs api
+#   5. Start API & Nginx: docker-compose -f docker-compose.prod.yaml up -d api nginx
+#   6. Verify health: curl https://localhost/health
+# =============================================================================
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: expense_db_prod
+    restart: always
+    ports:
+      - "5432:5432"  # PROD: Standard PostgreSQL port (internal only!)
+    env_file:
+      - .env.prod
+    volumes:
+      - ./tracker-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U expense_admin -d expenses_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - expense_prod_network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  api:
+    build: .
+    container_name: expense_api_prod
+    restart: unless-stopped
+    depends_on: 
+      db:
+        condition: service_healthy
+    env_file:
+      - .env.prod
+    environment:
+      - RUN_MIGRATIONS=false  # PROD: Don't auto-run migrations (manual only)
+    networks:
+      - expense_prod_network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  nginx:
+    image: nginx:alpine
+    container_name: expense_nginx_prod
+    restart: always
+    ports:
+      - "80:80"    # PROD: Standard HTTP port
+      - "443:443"  # PROD: Standard HTTPS port
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - api
+    networks:
+      - expense_prod_network
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  postgres_data_prod:
+    driver: local
+
+networks:
+  expense_prod_network:
+    driver: bridge

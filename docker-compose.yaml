@@ -1,0 +1,58 @@
+# =============================================================================
+# PRODUCTION ENVIRONMENT
+# =============================================================================
+# Network: expense-tracker_default (automatically created)
+# 
+# Port Mapping Strategy (production uses standard ports):
+#   - PostgreSQL: Host 5432 → Container 5432
+#   - HTTP:       Host 8080 → Container 80 (redirects to HTTPS)
+#   - HTTPS:      Host 443  → Container 443
+#
+# Access URLs:
+#   - API: https://localhost/api/ or https://<server-ip>/api/
+#   - Health: https://localhost/health
+# =============================================================================
+
+services:
+  db:
+    image: postgres:15-alpine
+    restart: always
+    ports:
+      - "5432:5432"  # PROD: Standard PostgreSQL port
+    env_file:
+      - .env
+    volumes:
+      - ./tracker-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U expense_admin -d expenses_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  api:
+    image: ghcr.io/raswanth-u/expense-tracker-api:latest
+    restart: always
+    depends_on: 
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      - RUN_MIGRATIONS=false  # PROD: Don't auto-run migrations (manual only)
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  nginx:
+    image: nginx:alpine
+    restart: always
+    ports:
+      - "8080:80"   # PROD: Standard HTTP port (redirects to HTTPS)
+      - "443:443"   # PROD: Standard HTTPS port
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - api

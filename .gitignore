@@ -1,0 +1,63 @@
+# ========== SECRETS & ENVIRONMENT (NEVER COMMIT!) ==========
+# Environment variable files with sensitive data
+.env
+.env.local
+.env.*.local
+.env.production
+.env.staging
+.env.test
+
+# ========== DATABASE ==========
+# Database data (too large to commit)
+tracker-data/
+*.db
+*.sqlite
+*.dump
+
+# ========== DOCKER & LOGS ==========
+# Docker logs
+*.log
+docker-compose.override.yml
+
+# ========== SSL CERTIFICATES ==========
+# Private keys MUST NOT be committed
+nginx/ssl/*.key
+nginx/ssl/*.pem
+!nginx/ssl/.gitkeep
+
+# ========== IDE & EDITOR ==========
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ========== PYTHON ==========
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*venv/
+env/
+*.egg-info/
+
+# ========== BACKUPS ==========
+backup_*.sql
+backup_*.dump
+*.backup
+*.bak
+
+# ========== TESTING ==========
+.pytest_cache/
+.coverage
+coverage.xml
+
+# ========== KUBERNETES & CI/CD ==========
+*.yaml.bak
+.env.kubernetes
+secrets/
+.env.prod
+backups
